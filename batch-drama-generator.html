@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>泰国剧情带货 · 批量脚本生成器</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#222}
+h1{font-size:20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+label{display:flex;flex-direction:column;font-size:13px;gap:4px}
+input,select,button{font-size:14px;padding:6px 8px}
+button{cursor:pointer}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0}
+.card h3{margin:0 0 6px;font-size:15px}
+.th{color:#b00;font-weight:600}
+pre{white-space:pre-wrap;background:#f6f6f6;padding:8px;border-radius:6px;font-size:12px}
+small{color:#666}
+</style>
+</head>
+<body>
+<h1>泰国剧情带货 · 批量脚本生成器</h1>
+<small>模板化生成，台词为初稿，必须由泰语母语者审校后再使用。不涉及皇室、宗教、政治。</small>
+<div class="row">
+<label>题材<select id="genre"></select></label>
+<label>商品名（泰语或中文）<input id="product" value="ชุดเดรสเอวสูง"></label>
+<label>价格（泰铢）<input id="price" type="number" value="199" min="1"></label>
+<label>商品卖点<input id="selling" value="ผ้านุ่ม ใส่สบาย ทรงสวย" size="26"></label>
+<label>条数<input id="count" type="number" value="10" min="1" max="100"></label>
+<label>&nbsp;<button id="go">批量生成</button></label>
+<label>&nbsp;<button id="csv">导出 CSV</button></label>
+</div>
+<div id="out"></div>
+
+<script>
+const GENRES = {
+  "霸总 / 契约婚姻": {
+    conflicts: [
+      ["เธอถูกบังคับให้แต่งงานตามสัญญากับประธานบริษัทเย็นชา", "forced contract marriage with a cold CEO"],
+      ["แต่งงานตามสัญญา แต่เขากลับเริ่มหวงเธอ", "contract husband turns jealous and protective"],
+      ["ประธานประกาศต่อหน้าทุกคนว่าเธอคือภรรยาตัวจริง", "CEO publicly announces her as his real wife"]],
+    reveal: "ประธานเห็นสิ่งของชิ้นนี้แล้วเปลี่ยนสายตาทันที", mood: "glamorous office, luxury lobby, Bangkok skyline"
+  },
+  "重生 / 复仇": {
+    conflicts: [
+      ["เธอฟื้นขึ้นมาในวันก่อนถูกทรยศ และจะไม่ยอมให้ประวัติศาสตร์ซ้ำรอย", "reborn the day before her betrayal"],
+      ["คนที่เคยหักหลังเธอ ต้องคุกเข่าขอโทษ", "betrayers forced to apologise"],
+      ["เธอวางแผนทุกอย่างไว้แล้ว ตั้งแต่ชาติที่แล้ว", "calm planning of revenge"]],
+    reveal: "สิ่งนี้คือกุญแจที่ทำให้แผนของเธอสำเร็จ", mood: "dramatic lighting, tense family dinner, modern Thai house"
+  },
+  "灰姑娘 / 逆袭": {
+    conflicts: [
+      ["เธอถูกเยาะเย้ยต่อหน้าแขกทั้งงานเพราะแต่งตัวธรรมดา", "mocked at a wedding for her outfit"],
+      ["แฟนเก่าพาคนใหม่มาเยาะเย้ย แต่เธอพร้อมแล้ว", "ex shows up with new partner, she is ready"],
+      ["เธอเปลี่ยนตัวเองในคืนเดียว", "overnight transformation"]],
+    reveal: "แล้วเธอก็หยิบสิ่งนี้ออกมา ทุกคนเงียบ", mood: "wedding party, warm lights, close-up reactions"
+  },
+  "隐藏身份 / 富豪": {
+    conflicts: [
+      ["เขาถูกดูถูกว่าจน แต่จริง ๆ เป็นเจ้าของบริษัท", "looked down on, secretly the owner"],
+      ["วันประชุมใหญ่ ทุกคนตกใจเมื่อรู้ว่าเขาคือเจ้านาย", "board meeting reveal"],
+      ["เขาปกปิดตัวตนเพื่อทดสอบคนรอบข้าง", "hides identity to test people"]],
+    reveal: "รายละเอียดเล็ก ๆ นี้ทำให้ทุกคนรู้ว่าเขาไม่ธรรมดา", mood: "office, rain outside window, tense close-ups"
+  },
+  "校园 / 青春": {
+    conflicts: [
+      ["เธอแอบชอบรุ่นพี่มานาน แต่ไม่กล้าบอก", "secret crush on a senior"],
+      ["วันงานโรงเรียน เธอตัดสินใจให้ของขวัญ", "school festival gift"],
+      ["เพื่อนสนิทเข้าใจผิด จนเรื่องบานปลาย", "best friend misunderstanding"]],
+    reveal: "ของชิ้นนี้ทำให้เขายิ้มเป็นครั้งแรก", mood: "bright school campus, golden hour, soft focus"
+  },
+  "家庭 / 婆媳": {
+    conflicts: [
+      ["แม่สามีจับผิดทุกอย่าง แต่วันนี้เธอพลิกสถานการณ์", "mother-in-law criticises, daughter-in-law turns it around"],
+      ["ทำอาหารไม่ทัน แต่เธอมีตัวช่วยลับ", "late cooking, secret helper"],
+      ["ญาติมาเยี่ยมกะทันหัน เธอต้องรับมือ", "relatives arrive unexpectedly"]],
+    reveal: "ตัวช่วยนี้ทำให้ทุกอย่างเสร็จใน 5 นาที", mood: "family kitchen, daylight, fast cuts"
+  }
+};
+const HOOK_STYLES = [
+  p=>`ราคา ${p} บาทเอง จริงเหรอ?`,
+  p=>`ซื้อตามในคลิป ${p} บาท คุ้มมาก`,
+  p=>`ใครว่าของถูกไม่ดี? ดูเธอสิ`,
+  p=>`กดตะกร้าซ้ายล่าง ก่อนของหมด`
+];
+const CTA = [
+  "ตอนต่อไปมีเฉลย กดตะกร้าซ้ายล่างเลย",
+  "อยากได้แบบเธอ กดสั่งซื้อก่อนหมดโปร",
+  "ติดตามตอนต่อไป แล้วสินค้าในคลิปอยู่ในตะกร้า"
+];
+const $ = id => document.getElementById(id);
+Object.keys(GENRES).forEach(g => $("genre").add(new Option(g, g)));
+let rows = [];
+function pick(a,i){return a[i % a.length]}
+function gen(){
+  const g = GENRES[$("genre").value], prod = $("product").value.trim(), price = $("price").value, sell = $("selling").value.trim(), n = +$("count").value;
+  rows = [];
+  for(let i=0;i<n;i++){
+    const c = pick(g.conflicts, i), hook = HOOK_STYLES[(i+1) % HOOK_STYLES.length](price), cta = pick(CTA, i);
+    const beats = [
+      ["0-3s", "冲突开场", c[0]],
+      ["3-25s", "矛盾升级", "ตัวละครถูกกดดันมากขึ้น คนรอบข้างเยาะเย้ย"],
+      ["25-50s", "商品登场", `${g.reveal} — ${prod} (${sell})`],
+      ["50-65s", "反转爽点", "ทุกคนตกใจ ตัวเอกพลิกสถานการณ์"],
+      ["65-75s", "悬念加引导", cta]];
+    const prompt = `Vertical 9:16 Thai short drama, ${c[1]}. ${g.mood}. Thai actors, cinematic, close-up on "${prod}" in the reveal shot. Emotional reaction shots, fast cuts. 75 seconds.`;
+    rows.push({no:i+1, genre:$("genre").value, product:prod, price, hook, beats, prompt, cta});
+  }
+  render();
+}
+function esc(s){return String(s).replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]))}
+function render(){
+  $("out").innerHTML = rows.map(r=>`<div class="card"><h3>#${r.no} · ${esc(r.genre)} · ${esc(r.product)} (${esc(r.price)} บาท)</h3>
+  <div>钩子：<span class="th">${esc(r.hook)}</span></div>
+  <pre>${r.beats.map(b=>`${b[0]}  ${b[1]}\n    ${b[2]}`).join("\n")}</pre>
+  <div><small>AI 视频提示词：</small><pre>${esc(r.prompt)}</pre></div></div>`).join("");
+}
+function csv(){
+  if(!rows.length) return;
+  const h = ["no","genre","product","price","hook","beats","ai_prompt","cta"];
+  const q = s => '"' + String(s).replace(/"/g,'""') + '"';
+  const lines = [h.join(",")].concat(rows.map(r=>[r.no,r.genre,r.product,r.price,r.hook,r.beats.map(b=>b.join(" | ")).join(" // "),r.prompt,r.cta].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv"}));
+  a.download = "thai-drama-scripts.csv"; a.click();
+}
+$("go").onclick = gen; $("csv").onclick = csv;
+</script>
+</body>
+</html>
